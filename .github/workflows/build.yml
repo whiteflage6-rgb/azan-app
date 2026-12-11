@@ -1,0 +1,57 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate android project
+        run: flutter create --platforms=android --org com.azan.app --project-name azan_app .
+
+      - name: Copy manifest
+        run: cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+      - name: Copy adhan sounds
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          cp raw_sounds/azan1.mp3 android/app/src/main/res/raw/azan1.mp3
+          cp raw_sounds/azan2.mp3 android/app/src/main/res/raw/azan2.mp3
+
+      - name: Enable desugaring
+        run: |
+          GRADLE=android/app/build.gradle
+          [ -f "$GRADLE" ] || GRADLE=android/app/build.gradle.kts
+          echo "Using $GRADLE"
+          if [[ "$GRADLE" == *.kts ]]; then
+            sed -i 's/compileOptions {/compileOptions {\n        isCoreLibraryDesugaringEnabled = true/' "$GRADLE"
+            echo 'dependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }' >> "$GRADLE"
+          else
+            sed -i 's/compileOptions {/compileOptions {\n        coreLibraryDesugaringEnabled true/' "$GRADLE"
+            echo 'dependencies { coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4" }' >> "$GRADLE"
+          fi
+
+      - run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azan-app
+          path: build/app/outputs/flutter-apk/app-release.apk

@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import 'prayer_service.dart';
+
+class NotificationService {
+  static final _plugin = FlutterLocalNotificationsPlugin();
+
+  static const _regularChannel = 'azan_regular_v1';
+  static const _fajrChannel = 'azan_fajr_v1';
+  static const _reminderChannel = 'reminders_v1';
+
+  static const _daysAhead = 14;
+
+  static Future<void> init() async {
+    tzdata.initializeTimeZones();
+    try {
+      final name = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(name));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
+    }
+
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    );
+    await _plugin.initialize(settings);
+
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+
+    await android?.createNotificationChannel(const AndroidNotificationChannel(
+      _regularChannel,
+      'الأذان',
+      description: 'أذان الظهر والعصر والمغرب والعشاء',
+      importance: Importance.max,
+      playSound: true,
+      sound: RawResourceAndroidNotificationSound('azan1'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+    ));
+
+    await android?.createNotificationChannel(const AndroidNotificationChannel(
+      _fajrChannel,
+      'أذان الفجر',
+      description: 'أذان الفجر',
+      importance: Importance.max,
+      playSound: true,
+      sound: RawResourceAndroidNotificationSound('azan2'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+    ));
+
+    await android?.createNotificationChannel(const AndroidNotificationChannel(
+      _reminderChannel,
+      'المنبهات الدينية',
+      description: 'أذكار وقيام الليل',
+      importance: Importance.high,
+      playSound: true,
+    ));
+  }
+
+  /// يطلب أذونات الإشعارات والتنبيه الدقيق
+  static Future<void> requestPermissions() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await android?.requestNotificationsPermission();
+    await android?.requestExactAlarmsPermission();
+  }
+
+  static NotificationDetails _prayerDetails(String key) {
+    final isFajr = key == 'fajr';
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        isFajr ? _fajrChannel : _regularChannel,
+        isFajr ? 'أذان الفجر' : 'الأذان',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound(
+            isFajr ? 'azan2' : 'azan1'),
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+      ),
+    );
+  }
+
+  /// يجدول أذان الأيام القادمة. يُستدعى كلما فُتح التطبيق أو تغيّرت الإعدادات.
+  static Future<void> scheduleAll(double lat, double lng) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setDouble('last_lat', lat);
+    await sp.setDouble('last_lng', lng);
+
+    // إلغاء أذان الصلاة القديم فقط (المعرفات 0 إلى 999)
+    for (int i = 0; i < 1000; i++) {
+      await _plugin.cancel(i);
+    }
+
+    final now = DateTime.now();
+    for (int d = 0; d < _daysAhead; d++) {
+      final date = now.add(Duration(days: d));
+      final day = await PrayerService.getDay(lat, lng, date);
+
+      for (int i = 0; i < day.length; i++) {
+        final p = day[i];
+        if (!p.alarmOn) continue;
+        if (!p.time.isAfter(now)) continue;
+
+        final body = p.key == 'sunrise'
+            ? 'حان وقت الشروق'
+            : 'حان الآن موعد أذان ${p.name}';
+
+        await _plugin.zonedSchedule(
+          d * 10 + i,
+          p.name,
+          body,
+          tz.TZDateTime.from(p.time, tz.local),
+          _prayerDetails(p.key),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    }
+  }
+
+  /// يجدول من آخر موقع محفوظ (للاستخدام عند تغيير الإعدادات)
+  static Future<void> rescheduleFromSaved() async {
+    final sp = await SharedPreferences.getInstance();
+    final lat = sp.getDouble('last_lat');
+    final lng = sp.getDouble('last_lng');
+    if (lat != null && lng != null) {
+      await scheduleAll(lat, lng);
+    }
+  }
+
+  // ---------- المنبهات الدينية (يومية) ----------
+
+  static Future<void> scheduleReminder({
+    required int id,
+    required String title,
+    required int hour,
+    required int minute,
+  }) async {
+    final now = tz.TZDateTime.now(tz.local);
+    var when = tz.TZDateTime(
+        tz.local, now.year, now.month, now.day, hour, minute);
+    if (!when.isAfter(now)) {
+      when = when.add(const Duration(days: 1));
+    }
+
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      'تذكير يومي',
+      when,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _reminderChannel,
+          'المنبهات الدينية',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  static Future<void> cancelReminder(int id) => _plugin.cancel(id);
+}

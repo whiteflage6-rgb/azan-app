@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -15,15 +15,40 @@ class NotificationService {
   static const _reminderChannel = 'reminders_v1';
 
   static const _daysAhead = 14;
-
-  static Future<void> init() async {
-    tzdata.initializeTimeZones();
-    try {
-      final name = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(name));
-    } catch (_) {
-      tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
+  /// يحدد المنطقة الزمنية من فرق التوقيت الحالي للهاتف
+  static void _setLocalZone() {
+    final offset = DateTime.now().timeZoneOffset;
+    final preferred = const [
+      'Africa/Cairo',
+      'Asia/Riyadh',
+      'Asia/Dubai',
+      'Asia/Kuwait',
+      'Asia/Qatar',
+      'Asia/Baghdad',
+      'Asia/Amman',
+      'Asia/Beirut',
+      'Africa/Tripoli',
+      'Africa/Khartoum',
+      'Africa/Algiers',
+      'Africa/Tunis',
+      'Africa/Casablanca',
+      'Europe/Istanbul',
+      'Europe/London',
+      'Europe/Berlin',
+    ];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final name in preferred) {
+      final loc = tz.getLocation(name);
+      if (loc.timeZone(now).offset == offset.inMilliseconds) {
+        tz.setLocalLocation(loc);
+        return;
+      }
     }
+    tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
+  }
+  static Future<void> init() async {
+        tzdata.initializeTimeZones();
+    _setLocalZone();
 
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),

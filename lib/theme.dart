@@ -33,7 +33,7 @@ class AppTheme {
         foregroundColor: AppColors.text,
         elevation: 0,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
         margin: EdgeInsets.zero,

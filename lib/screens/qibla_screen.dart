@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_qiblah/flutter_qiblah.dart';
+import 'package:flutter_compass/flutter_compass.dart';
 
 import '../theme.dart';
 import '../services/location_service.dart';
@@ -99,11 +99,12 @@ class _QiblaScreenState extends State<QiblaScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else
-          StreamBuilder<QiblahDirection>(
-            stream: FlutterQiblah.qiblahStream,
+                    StreamBuilder<CompassEvent>(
+            stream: FlutterCompass.events,
             builder: (context, snap) {
-              final hasSensor = snap.hasData && !snap.hasError;
-              final heading = hasSensor ? snap.data!.direction : 0.0;
+              final h = snap.data?.heading;
+              final hasSensor = h != null;
+              final heading = hasSensor ? (h + 360) % 360 : 0.0;
               return _compass(heading, hasSensor);
             },
           ),

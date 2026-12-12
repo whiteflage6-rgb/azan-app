@@ -15,7 +15,7 @@ dependencies:
   adhan: ^2.0.0
   flutter_local_notifications: ^17.2.2
   timezone: ^0.9.4
-  vibration: ^2.0.0
+  vibration: 1.8.4
   audioplayers: ^6.1.0
   
   geolocator: ^14.0.2

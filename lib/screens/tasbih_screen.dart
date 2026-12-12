@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vibration/vibration.dart';
 import 'package:audioplayers/audioplayers.dart';
-
 import '../theme.dart';
 
 class TasbihScreen extends StatefulWidget {
@@ -108,6 +106,23 @@ class _TasbihScreenState extends State<TasbihScreen> {
     } catch (_) {
       HapticFeedback.vibrate();
     }
+  }
+
+    void _selectDhikr(int i) {
+    setState(() {
+      _selected = i;
+      _count = _sp?.getInt('tasbih_count_$i') ?? 0;
+      _round = _sp?.getInt('tasbih_round_$i') ?? 1;
+    });
+    _save();
+  }
+
+  void _reset() {
+    setState(() {
+      _count = 0;
+      _round = 1;
+    });
+    _save();
   }
   
   Future<void> _pickGoal() async {

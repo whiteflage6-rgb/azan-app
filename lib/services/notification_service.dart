@@ -214,12 +214,17 @@ class NotificationService {
 
   static Future<void> cancelReminder(int id) => _plugin.cancel(id);
     /// إشعار تجريبي لسماع صوت الأذان
-  static Future<void> showTest(bool fajr) async {
-    await _plugin.show(
-      9000 + (fajr ? 1 : 0),
-      fajr ? 'اختبار أذان الفجر' : 'اختبار الأذان',
-      'هذا إشعار تجريبي',
-      _prayerDetails(fajr ? 'fajr' : 'dhuhr'),
-    );
+    static Future<String> showTest(bool fajr) async {
+    try {
+      await _plugin.show(
+        9000 + (fajr ? 1 : 0),
+        fajr ? 'اختبار أذان الفجر' : 'اختبار الأذان',
+        'هذا إشعار تجريبي',
+        _prayerDetails(fajr ? 'fajr' : 'dhuhr'),
+      );
+      return 'ok';
+    } catch (e) {
+      return e.toString();
+    }
   }
 }

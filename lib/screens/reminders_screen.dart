@@ -106,9 +106,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
     await _save();
   }
 
-  Future<void> _delete(Reminder r) async {
-    await NotificationService.cancelReminder(r.id);
-    setState(() => _items.remove(r));
+    Future<void> _delete(Reminder r) async {
+    setState(() => _items.removeWhere((e) => e.id == r.id));
+    try {
+      await NotificationService.cancelReminder(r.id);
+    } catch (_) {}
     await _save();
   }
 

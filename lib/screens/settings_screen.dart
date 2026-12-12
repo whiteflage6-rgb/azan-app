@@ -44,9 +44,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await NotificationService.rescheduleFromSaved();
   }
 
-  Future<void> _testAdhan(bool fajr) async {
+    Future<void> _testAdhan(bool fajr) async {
     await NotificationService.requestPermissions();
-    await NotificationService.showTest(fajr);
+    final r = await NotificationService.showTest(fajr);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(r == 'ok' ? 'تم إرسال الإشعار' : 'خطأ: $r'),
+        duration: const Duration(seconds: 8),
+      ),
+    );
   }
 
   @override

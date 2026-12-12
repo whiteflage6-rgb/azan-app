@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vibration/vibration.dart';
 
 import '../theme.dart';
 
@@ -76,7 +77,8 @@ class _TasbihScreenState extends State<TasbihScreen> {
     await sp.setInt('tasbih_round_$_selected', _round);
   }
 
-  void _tap() {
+    void _tap() {
+    bool roundDone = false;
     setState(() {
       _count++;
       _todayTotal++;
@@ -84,22 +86,16 @@ class _TasbihScreenState extends State<TasbihScreen> {
         _count = 0;
         _round++;
         _todayRounds++;
-        if (_vibrate) HapticFeedback.heavyImpact();
-        if (_sound) SystemSound.play(SystemSoundType.alert);
-      } else {
-        if (_vibrate) HapticFeedback.selectionClick();
-        if (_sound) SystemSound.play(SystemSoundType.click);
+        roundDone = true;
       }
     });
-    _save();
-  }
-
-  void _selectDhikr(int i) {
-    setState(() {
-      _selected = i;
-      _count = _sp?.getInt('tasbih_count_$i') ?? 0;
-      _round = _sp?.getInt('tasbih_round_$i') ?? 1;
-    });
+    if (_vibrate) {
+      Vibration.vibrate(duration: roundDone ? 300 : 35);
+    }
+    if (_sound) {
+      SystemSound.play(
+          roundDone ? SystemSoundType.alert : SystemSoundType.click);
+    }
     _save();
   }
 

@@ -10,9 +10,9 @@ import 'prayer_service.dart';
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
 
-  static const _regularChannel = 'azan_regular_v1';
-  static const _fajrChannel = 'azan_fajr_v1';
-  static const _reminderChannel = 'reminders_v1';
+  static const _regularChannel = 'azan_regular_v2';
+  static const _fajrChannel = 'azan_fajr_v2';
+  static const _reminderChannel = 'reminders_v2';
 
   static const _daysAhead = 14;
   /// يحدد المنطقة الزمنية من فرق التوقيت الحالي للهاتف
@@ -88,11 +88,16 @@ class NotificationService {
   }
 
   /// يطلب أذونات الإشعارات والتنبيه الدقيق
-  static Future<void> requestPermissions() async {
+    static Future<void> requestPermissions() async {
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
-    await android?.requestNotificationsPermission();
-    await android?.requestExactAlarmsPermission();
+    try {
+      await android?.requestNotificationsPermission();
+    } catch (_) {}
+    try {
+      final can = await android?.canScheduleExactNotifications() ?? false;
+      if (!can) await android?.requestExactAlarmsPermission();
+    } catch (_) {}
   }
 
   static NotificationDetails _prayerDetails(String key) {
@@ -114,13 +119,22 @@ class NotificationService {
   }
 
   /// يجدول أذان الأيام القادمة. يُستدعى كلما فُتح التطبيق أو تغيّرت الإعدادات.
-  static Future<void> scheduleAll(double lat, double lng) async {
+    static Future<void> scheduleAll(double lat, double lng) async {
     final sp = await SharedPreferences.getInstance();
     await sp.setDouble('last_lat', lat);
     await sp.setDouble('last_lng', lng);
 
-    // إلغاء أذان الصلاة القديم فقط (المعرفات 0 إلى 999)
-    for (int i = 0; i < 1000; i++) {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    bool exact = false;
+    try {
+      exact = await android?.canScheduleExactNotifications() ?? false;
+    } catch (_) {}
+    final mode = exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
+    for (int i = 0; i < 150; i++) {
       await _plugin.cancel(i);
     }
 
@@ -138,20 +152,21 @@ class NotificationService {
             ? 'حان وقت الشروق'
             : 'حان الآن موعد أذان ${p.name}';
 
-        await _plugin.zonedSchedule(
-          d * 10 + i,
-          p.name,
-          body,
-          tz.TZDateTime.from(p.time, tz.local),
-          _prayerDetails(p.key),
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-        );
+        try {
+          await _plugin.zonedSchedule(
+            d * 10 + i,
+            p.name,
+            body,
+            tz.TZDateTime.from(p.time, tz.local),
+            _prayerDetails(p.key),
+            androidScheduleMode: mode,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {}
       }
     }
   }
-
   /// يجدول من آخر موقع محفوظ (للاستخدام عند تغيير الإعدادات)
   static Future<void> rescheduleFromSaved() async {
     final sp = await SharedPreferences.getInstance();

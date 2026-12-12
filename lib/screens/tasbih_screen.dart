@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import '../theme.dart';
 
@@ -31,7 +32,8 @@ class _TasbihScreenState extends State<TasbihScreen> {
   bool _vibrate = true;
   bool _sound = true;
   SharedPreferences? _sp;
-
+  final AudioPlayer _player = AudioPlayer();
+  
   String get _today {
     final n = DateTime.now();
     return '${n.year}-${n.month}-${n.day}';
@@ -77,7 +79,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
     await sp.setInt('tasbih_round_$_selected', _round);
   }
 
-    void _tap() {
+      void _tap() {
     bool roundDone = false;
     setState(() {
       _count++;
@@ -90,23 +92,15 @@ class _TasbihScreenState extends State<TasbihScreen> {
       }
     });
     if (_vibrate) {
-      Vibration.vibrate(duration: roundDone ? 300 : 35);
+      Vibration.vibrate(duration: roundDone ? 300 : 40);
     }
     if (_sound) {
-      SystemSound.play(
-          roundDone ? SystemSoundType.alert : SystemSoundType.click);
+      _player.stop();
+      _player.play(AssetSource('click.mp3'));
     }
     _save();
   }
-
-  void _reset() {
-    setState(() {
-      _count = 0;
-      _round = 1;
-    });
-    _save();
-  }
-
+  
   Future<void> _pickGoal() async {
     final options = [33, 99, 100, 500, 1000];
     final v = await showModalBottomSheet<int>(

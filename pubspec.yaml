@@ -31,6 +31,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/click.mp3
   
 flutter_launcher_icons:
   android: true

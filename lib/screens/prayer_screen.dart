@@ -50,12 +50,13 @@ class _PrayerScreenState extends State<PrayerScreen> {
     super.dispose();
   }
 
-  Future<void> _load({bool first = false}) async {
+    Future<void> _load({bool first = false}) async {
     setState(() => _loading = true);
-    if (first) await NotificationService.requestPermissions();
-    final loc = await LocationService.get();
-    _loc = loc;
-    await _recalc(schedule: true);
+    try {
+      if (first) await NotificationService.requestPermissions();
+      _loc = await LocationService.get();
+      await _recalc(schedule: true);
+    } catch (_) {}
     if (mounted) setState(() => _loading = false);
   }
 
@@ -63,17 +64,24 @@ class _PrayerScreenState extends State<PrayerScreen> {
     final loc = _loc;
     if (loc == null) return;
     _busy = true;
-    final day = await PrayerService.getDay(loc.lat, loc.lng, DateTime.now());
-    final next = await PrayerService.next(loc.lat, loc.lng);
-    if (schedule) await NotificationService.scheduleAll(loc.lat, loc.lng);
-    _busy = false;
-    if (!mounted) return;
-    setState(() {
-      _day = day;
-      _next = next;
-    });
+    try {
+      final day =
+          await PrayerService.getDay(loc.lat, loc.lng, DateTime.now());
+      final next = await PrayerService.next(loc.lat, loc.lng);
+      if (mounted) {
+        setState(() {
+          _day = day;
+          _next = next;
+        });
+      }
+      if (schedule) {
+        await NotificationService.scheduleAll(loc.lat, loc.lng);
+      }
+    } catch (_) {
+    } finally {
+      _busy = false;
+    }
   }
-
   Future<void> _adjust(PrayerInfo p, int delta) async {
     await PrayerService.setOffset(p.key, p.offset + delta);
     await _recalc(schedule: true);

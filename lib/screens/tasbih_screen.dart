@@ -33,6 +33,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
   bool _sound = true;
   SharedPreferences? _sp;
   final AudioPlayer _player = AudioPlayer();
+  static const _vibChannel = MethodChannel('azan/vibrate');
   
   String get _today {
     final n = DateTime.now();
@@ -79,7 +80,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
     await sp.setInt('tasbih_round_$_selected', _round);
   }
 
-      void _tap() {
+        void _tap() {
     bool roundDone = false;
     setState(() {
       _count++;
@@ -92,13 +93,21 @@ class _TasbihScreenState extends State<TasbihScreen> {
       }
     });
     if (_vibrate) {
-      Vibration.vibrate(duration: roundDone ? 300 : 40);
+      _buzz(roundDone ? 300 : 40);
     }
     if (_sound) {
       _player.stop();
       _player.play(AssetSource('click.mp3'));
     }
     _save();
+  }
+
+  Future<void> _buzz(int ms) async {
+    try {
+      await _vibChannel.invokeMethod('vibrate', ms);
+    } catch (_) {
+      HapticFeedback.vibrate();
+    }
   }
   
   Future<void> _pickGoal() async {

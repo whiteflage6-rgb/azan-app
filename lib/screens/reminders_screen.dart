@@ -92,20 +92,21 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   Future<void> _toggle(Reminder r, bool value) async {
     setState(() => r.enabled = value);
-    if (value) {
-      await NotificationService.requestPermissions();
-      await NotificationService.scheduleReminder(
-        id: r.id,
-        title: r.title,
-        hour: r.hour,
-        minute: r.minute,
-      );
-    } else {
-      await NotificationService.cancelReminder(r.id);
-    }
     await _save();
+    try {
+      if (value) {
+        await NotificationService.requestPermissions();
+        await NotificationService.scheduleReminder(
+          id: r.id,
+          title: r.title,
+          hour: r.hour,
+          minute: r.minute,
+        );
+      } else {
+        await NotificationService.cancelReminder(r.id);
+      }
+    } catch (_) {}
   }
-
     Future<void> _delete(Reminder r) async {
     setState(() => _items.removeWhere((e) => e.id == r.id));
     try {
@@ -172,14 +173,16 @@ class _RemindersScreenState extends State<RemindersScreen> {
       enabled: true,
     );
     setState(() => _items.add(r));
-    await NotificationService.requestPermissions();
-    await NotificationService.scheduleReminder(
-      id: r.id,
-      title: r.title,
-      hour: r.hour,
-      minute: r.minute,
-    );
     await _save();
+    try {
+      await NotificationService.requestPermissions();
+      await NotificationService.scheduleReminder(
+        id: r.id,
+        title: r.title,
+        hour: r.hour,
+        minute: r.minute,
+      );
+    } catch (_) {}
   }
 
   @override

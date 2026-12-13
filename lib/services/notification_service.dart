@@ -227,4 +227,27 @@ class NotificationService {
       return e.toString();
     }
   }
+    /// اختبار جدولة: أذان بعد 30 ثانية
+  static Future<String> scheduleTest() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final exact = await android?.canScheduleExactNotifications() ?? false;
+      await _plugin.zonedSchedule(
+        9100,
+        'اختبار مجدول',
+        'ظهر هذا الإشعار بعد 30 ثانية',
+        tz.TZDateTime.now(tz.local).add(const Duration(seconds: 30)),
+        _prayerDetails('dhuhr'),
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+      return exact ? 'مجدول بدقة' : 'مجدول بدون إذن الدقة (قد يتأخر)';
+    } catch (e) {
+      return 'خطأ: $e';
+    }
+  }
 }

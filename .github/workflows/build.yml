@@ -49,6 +49,14 @@ jobs:
             sed -i 's/compileOptions {/compileOptions {\n        coreLibraryDesugaringEnabled true/' "$GRADLE"
             echo 'dependencies { coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4" }' >> "$GRADLE"
           fi
+      - name: Add proguard rules
+        run: |
+          cp android_overrides/proguard-rules.pro android/app/proguard-rules.pro
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/release {/release {\n            isMinifyEnabled = false\n            isShrinkResources = false/' android/app/build.gradle.kts
+          else
+            sed -i 's/release {/release {\n            minifyEnabled false\n            shrinkResources false/' android/app/build.gradle
+          fi
 
       - run: flutter pub get
       - name: Generate app icon

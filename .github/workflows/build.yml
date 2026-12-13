@@ -35,6 +35,7 @@ jobs:
           mkdir -p android/app/src/main/res/raw
           cp raw_sounds/azan1.mp3 android/app/src/main/res/raw/azan1.mp3
           cp raw_sounds/azan2.mp3 android/app/src/main/res/raw/azan2.mp3
+          cp android_overrides/keep.xml android/app/src/main/res/raw/keep.xml
 
       - name: Enable desugaring
         run: |

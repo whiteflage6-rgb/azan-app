@@ -94,8 +94,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
       _buzz(roundDone ? 300 : 40);
     }
     if (_sound) {
-      _player.stop();
-      _player.play(AssetSource('click.mp3'));
+      _playClick();
     }
     _save();
   }
@@ -108,6 +107,18 @@ class _TasbihScreenState extends State<TasbihScreen> {
     }
   }
 
+  Future<void> _playClick() async {
+    try {
+      await _player.stop();
+      await _player.play(AssetSource('click.mp3'));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خطأ الصوت: $e')),
+      );
+    }
+  }
+  
     void _selectDhikr(int i) {
     setState(() {
       _selected = i;

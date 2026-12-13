@@ -134,6 +134,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    final r = await NotificationService.scheduleTest();
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('$r، أغلق التطبيق وانتظر'),
+                        duration: const Duration(seconds: 8),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.timer),
+                  label: const Text('اختبار أذان بعد 30 ثانية'),
+                ),
                 const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.all(14),

@@ -46,11 +46,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     Future<void> _testAdhan(bool fajr) async {
     await NotificationService.requestPermissions();
-    final r = await NotificationService.showTest(fajr);
+    final r = await NotificationService.testAdhanScreen(fajr);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(r == 'ok' ? 'تم إرسال الإشعار' : 'خطأ: $r'),
+        content: Text(r == 'ok' ? 'تم تشغيل الأذان' : 'خطأ: $r'),
         duration: const Duration(seconds: 8),
       ),
     );

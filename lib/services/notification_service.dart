@@ -282,26 +282,25 @@ class NotificationService {
     }
   }
     /// اختبار جدولة: أذان بعد 30 ثانية
-  static Future<String> scheduleTest() async {
+    static Future<String> scheduleTest() async {
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      final exact = await android?.canScheduleExactNotifications() ?? false;
-      await _plugin.zonedSchedule(
-        9100,
-        'اختبار مجدول',
-        'ظهر هذا الإشعار بعد 30 ثانية',
-        tz.TZDateTime.now(tz.local).add(const Duration(seconds: 30)),
-        _prayerDetails('dhuhr'),
-        androidScheduleMode: exact
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
-      return exact ? 'مجدول بدقة' : 'مجدول بدون إذن الدقة (قد يتأخر)';
+      final sp = await SharedPreferences.getInstance();
+      final lat = sp.getDouble('last_lat') ?? 30.0444;
+      final lng = sp.getDouble('last_lng') ?? 31.2357;
+      await scheduleAll(lat, lng, testInSeconds: 30);
+      return 'تم ضبط أذان تجريبي';
     } catch (e) {
       return 'خطأ: $e';
     }
+  }
+
+  static Future<String> testAdhanScreen(bool fajr) async {
+    try {
+      await _adhanChannel.invokeMethod('testNow', fajr);
+      return 'ok';
+    } catch (e) {
+      return e.toString();
+    }
+  }
   }
 }

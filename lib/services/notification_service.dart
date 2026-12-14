@@ -17,6 +17,7 @@ class NotificationService {
   static const _reminderChannel = 'reminders_v2';
 
   static const _daysAhead = 14;
+  static const _adhanChannel = MethodChannel('azan/adhan');
   /// يحدد المنطقة الزمنية من فرق التوقيت الحالي للهاتف
   static void _setLocalZone() {
     final offset = DateTime.now().timeZoneOffset;
@@ -121,7 +122,8 @@ class NotificationService {
   }
 
   /// يجدول أذان الأيام القادمة. يُستدعى كلما فُتح التطبيق أو تغيّرت الإعدادات.
-    static Future<void> scheduleAll(double lat, double lng) async {
+  static Future<void> scheduleAll(double lat, double lng,
+      {int? testInSeconds}) async {
     final sp = await SharedPreferences.getInstance();
     await sp.setDouble('last_lat', lat);
     await sp.setDouble('last_lng', lng);
@@ -136,11 +138,14 @@ class NotificationService {
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
 
+    // إلغاء الإشعارات المجدولة القديمة
     for (int i = 0; i < 150; i++) {
       await _plugin.cancel(i);
     }
 
     final now = DateTime.now();
+    final alarms = <Map<String, dynamic>>[];
+
     for (int d = 0; d < _daysAhead; d++) {
       final date = now.add(Duration(days: d));
       final day = await PrayerService.getDay(lat, lng, date);
@@ -150,17 +155,64 @@ class NotificationService {
         if (!p.alarmOn) continue;
         if (!p.time.isAfter(now)) continue;
 
-        final body = p.key == 'sunrise'
-            ? 'حان وقت الشروق'
-            : 'حان الآن موعد أذان ${p.name}';
+        if (p.key == 'sunrise') {
+          // الشروق: إشعار عادي بدون أذان
+          try {
+            await _plugin.zonedSchedule(
+              d * 10 + i,
+              p.name,
+              'حان وقت الشروق',
+              tz.TZDateTime.from(p.time, tz.local),
+              const NotificationDetails(
+                android: AndroidNotificationDetails(
+                  _reminderChannel,
+                  'المنبهات الدينية',
+                  importance: Importance.high,
+                  priority: Priority.high,
+                ),
+              ),
+              androidScheduleMode: mode,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+            );
+          } catch (_) {}
+          continue;
+        }
 
+        alarms.add({
+          'id': d * 10 + i,
+          'name': p.name,
+          'fajr': p.key == 'fajr',
+          'time': p.time.millisecondsSinceEpoch,
+        });
+      }
+    }
+
+    if (testInSeconds != null) {
+      alarms.add({
+        'id': 9100,
+        'name': 'الظهر',
+        'fajr': false,
+        'time': now
+            .add(Duration(seconds: testInSeconds))
+            .millisecondsSinceEpoch,
+      });
+    }
+
+    try {
+      await _adhanChannel.invokeMethod('schedule', jsonEncode(alarms));
+    } catch (_) {
+      // احتياط: إن فشل النظام الجديد نرجع للإشعارات العادية
+      for (final a in alarms) {
         try {
+          final fajr = a['fajr'] as bool;
           await _plugin.zonedSchedule(
-            d * 10 + i,
-            p.name,
-            body,
-            tz.TZDateTime.from(p.time, tz.local),
-            _prayerDetails(p.key),
+            a['id'] as int,
+            a['name'] as String,
+            'حان الآن موعد أذان ${a['name']}',
+            tz.TZDateTime.fromMillisecondsSinceEpoch(
+                tz.local, a['time'] as int),
+            _prayerDetails(fajr ? 'fajr' : 'dhuhr'),
             androidScheduleMode: mode,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,

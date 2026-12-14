@@ -27,8 +27,8 @@ jobs:
       - name: Copy manifest
         run: cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
         
-      - name: Copy MainActivity
-        run: cp android_overrides/MainActivity.kt android/app/src/main/kotlin/com/azan/app/azan_app/MainActivity.kt
+      - name: Copy Kotlin files
+        run: cp android_overrides/*.kt android/app/src/main/kotlin/com/azan/app/azan_app/
       
       - name: Copy adhan sounds
         run: |

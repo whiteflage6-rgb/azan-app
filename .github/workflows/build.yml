@@ -37,6 +37,11 @@ jobs:
           cp raw_sounds/azan2.mp3 android/app/src/main/res/raw/azan2.mp3
           cp android_overrides/keep.xml android/app/src/main/res/raw/keep.xml
 
+      - name: Copy adhan background
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp android_overrides/adhan_bg.png android/app/src/main/res/drawable-nodpi/adhan_bg.png
+
       - name: Enable desugaring
         run: |
           GRADLE=android/app/build.gradle

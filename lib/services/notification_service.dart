@@ -302,5 +302,4 @@ class NotificationService {
       return e.toString();
     }
   }
-  }
 }
